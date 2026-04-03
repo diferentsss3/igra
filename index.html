@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Lame Dima Khramov | —ÍËÌ˚ + —ÎÓÊÌÓÒÚ¸</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 12px;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .game-wrapper {
+            background: #0f0f1a;
+            border-radius: 32px;
+            padding: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,200,0.1);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 20px;
+            box-shadow: 0 0 0 3px #3a2a1f, 0 10px 30px black;
+            cursor: pointer;
+            width: 100%;
+            height: auto;
+            touch-action: none;
+        }
+
+        .mobile-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            gap: 20px;
+            padding: 10px 15px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 80px;
+            backdrop-filter: blur(8px);
+        }
+
+        .joystick-area {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            background: rgba(30,30,50,0.8);
+            border-radius: 50%;
+            touch-action: none;
+            box-shadow: 0 0 0 2px #aa6644;
+        }
+
+        .joystick-base {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 48px;
+            height: 48px;
+            background: #dd8866;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 8px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .sprint-btn {
+            background: #7a2e2a;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-family: monospace;
+            color: #ffdbaa;
+            box-shadow: 0 4px 0 #3a1512;
+            transition: 0.05s linear;
+            touch-action: manipulation;
+            min-width: 110px;
+            cursor: pointer;
+        }
+
+        .sprint-btn:active, .sprint-active {
+            background: #cc5533;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #661111;
+            color: white;
+        }
+
+        .controls-note {
+            font-size: 10px;
+            color: #aa8866;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 750px) {
+            .joystick-area { width: 100px; height: 100px; }
+            .joystick-base { width: 40px; height: 40px; }
+            .sprint-btn { padding: 8px 18px; font-size: 1rem; min-width: 85px; }
+        }
+
+        /* Ã≈Õﬁ ÒÓ ÒÍËÌ‡ÏË */
+        .start-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.97);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            font-family: monospace;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .menu-box {
+            background: #1a0a0a;
+            padding: 30px 40px;
+            border-radius: 30px;
+            text-align: center;
+            border: 3px solid #aa4444;
+            box-shadow: 0 0 50px rgba(255,0,0,0.3);
+            max-width: 95vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .menu-box pre {
+            color: #cc5533;
+            font-size: 10px;
+            margin: 0;
+        }
+        
+        .menu-box h1 {
+            color: #ff6666;
+            margin: 15px 0 10px;
+            font-size: 1.5rem;
+        }
+        
+        .menu-box input {
+            background: #2a1a1a;
+            border: 2px solid #aa6644;
+            padding: 10px 15px;
+            font-size: 1rem;
+            font-family: monospace;
+            color: #ffccaa;
+            text-align: center;
+            border-radius: 30px;
+            margin: 10px 0;
+            width: 220px;
+        }
+        
+        .difficulty-row, .skin-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .diff-btn, .skin-btn {
+            background: #2a2a2a;
+            box-shadow: 0 3px 0 #111;
+            padding: 6px 14px;
+            font-size: 0.9rem;
+            border-radius: 40px;
+            border: none;
+            color: #ffccaa;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .diff-btn.active, .skin-btn.active {
+            background: #aa3333;
+            box-shadow: 0 3px 0 #661111;
+            color: white;
+            border: 1px solid #ffaa77;
+        }
+        
+        .skin-preview {
+            font-size: 24px;
+            margin: 5px 0;
+            letter-spacing: 4px;
+        }
+        
+        .start-btn {
+            background: #aa3333;
+            font-size: 1.3rem;
+            padding: 10px 30px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .error-msg {
+            color: #ff8866;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        .section-title {
+            color: #ccaa88;
+            font-size: 14px;
+            margin: 15px 0 5px;
+            border-bottom: 1px solid #aa6644;
+            display: inline-block;
+            padding: 0 10px;
+        }
+
+        .screamer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .screamer-content {
+            text-align: center;
+            animation: shake 0.3s infinite;
+        }
+        
+        .screamer-content pre {
+            color: #ff0000;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 10px red;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-5px, 5px); }
+            75% { transform: translate(5px, -5px); }
+        }
+        
+        .skin-selector {
+            background: #0f0a0a;
+            border-radius: 20px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
+    </div>
+    <div class="mobile-controls">
+        <div class="joystick-area" id="joystickZone">
+            <div class="joystick-base" id="joystickKnob"></div>
+        </div>
+        <button id="sprintMobileBtn" class="sprint-btn">???>? SPRINT</button>
+    </div>
+    <div class="controls-note">?? PC: WASD / —ÚÂÎÍË | SHIFT - ·Â„ | ?? ƒÊÓÈÒÚËÍ + ÍÌÓÔÍ‡ ·Â„‡</div>
+</div>
+
+<!-- Ã≈Õﬁ — ¬€¡Œ–ŒÃ — »ÕŒ¬ -->
+<div id="startMenu" class="start-menu">
+    <div class="menu-box">
+        <pre>    ------¨ --¨---¨   ---¨ -----¨ 
+    --„==--¨--¶----¨ ----¶--„==--¨
+    ------„---¶--„----„--¶-------¶
+    --„==--¨--¶--¶L--„---¶--„==--¶
+    ------„---¶--¶ L=- --¶--¶  --¶
+    L=====- L=-L=-     L=-L=-  L=-</pre>
+        <h1>LAME DIMA KHRAMOV</h1>
+        <input type="text" id="nicknameInput" maxlength="16" placeholder="NICKNAME">
+        <input type="text" id="monsterNameInput" maxlength="20" placeholder="Monster name" value="DIMA KHRAMOV">
+        
+        <!-- ¬€¡Œ– — »ÕŒ¬ œ≈–—ŒÕ¿∆¿ -->
+        <div class="skin-selector">
+            <div class="section-title">?? SKIN œ≈–—ŒÕ¿∆¿ ??</div>
+            <div class="skin-row" id="playerSkinRow">
+                <button data-skin="0" class="skin-btn active">??  À¿——» </button>
+                <button data-skin="1" class="skin-btn">?? –€÷¿–‹</button>
+                <button data-skin="2" class="skin-btn">?? Ã¿√</button>
+                <button data-skin="3" class="skin-btn">??  »¡Œ–√</button>
+                <button data-skin="4" class="skin-btn">?? œ–»«–¿ </button>
+            </div>
+            <div class="skin-preview" id="playerPreview">??</div>
+        </div>
+        
+        <!-- ¬€¡Œ– — »ÕŒ¬ ÃŒÕ—“–¿ -->
+        <div class="skin-selector">
+            <div class="section-title">?? SKIN ÃŒÕ—“–¿ ??</div>
+            <div class="skin-row" id="monsterSkinRow">
+                <button data-monskin="0" class="skin-btn active">?? ƒ≈ÃŒÕ</button>
+                <button data-monskin="1" class="skin-btn">?? «ŒÃ¡»</button>
+                <button data-monskin="2" class="skin-btn">?? ¬≈–¬ŒÀ‹‘</button>
+                <button data-monskin="3" class="skin-btn">?? œ–»ÿ≈À≈÷</button>
+                <button data-monskin="4" class="skin-btn">?? ¬”À ¿Õ</button>
+            </div>
+            <div class="skin-preview" id="monsterPreview">??</div>
+        </div>
+        
+        <!-- —ÀŒ∆ÕŒ—“‹ -->
+        <div>
+            <div class="section-title">?? DIFFICULTY ??</div>
+            <div class="difficulty-row">
+                <button id="diffEasy" class="diff-btn">?? EASY</button>
+                <button id="diffNormal" class="diff-btn active">?? NORMAL</button>
+                <button id="diffHard" class="diff-btn">?? HARD</button>
+            </div>
+            <div style="color:#bb9988; font-size:11px;" id="diffDesc">NORMAL: 10 coins + 3 keys | 1.5x speed</div>
+        </div>
+        
+        <button id="startGameBtn" class="start-btn">? START GAME</button>
+        <div id="errorMsg" class="error-msg"></div>
+    </div>
+</div>
+
+<!-- — –»Ã≈– -->
+<div id="screamer" class="screamer">
+    <div class="screamer-content">
+        <pre>    ------¨ --¨---¨   ---¨ -----¨ </pre>
+        <pre style="font-size: 18px; color: #ff4444;" id="screamerText">DIMA KHRAMOV CAUGHT YOU...</pre>
+        <button id="closeScreamerBtn" style="background: #aa2222; font-size: 1.2rem; padding: 10px 30px;">BACK TO MENU</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // –¿«Ã≈–€  ¿–“€
+        const MAP_WIDTH = 3400;
+        const MAP_HEIGHT = 2200;
+        const CAM_W = 900;
+        const CAM_H = 500;
+        
+        // —ÓÒÚÓˇÌËÂ
+        let playerNickname = "HERO";
+        let monsterName = "DIMA KHRAMOV";
+        let currentDifficulty = "NORMAL";
+        let gameStarted = false, gameOver = false, gameWin = false, showScreamerFlag = false;
+        
+        // — »Õ€: 0-4
+        let selectedPlayerSkin = 0;
+        let selectedMonsterSkin = 0;
+        
+        // ¬ËÁÛ‡Î¸Ì˚Â ‰‡ÌÌ˚Â ÒÍËÌÓ‚ ÔÂÒÓÌ‡Ê‡ (ˆ‚ÂÚ‡ Ë ÒËÏ‚ÓÎ˚ ‰Îˇ ÔÂ‚¸˛)
+        const playerSkins = [
+            { body: "#6fbc8a", face: "#ffddbb", eyes: "#2c2c2c", name: " Î‡ÒÒËÍ", emoji: "??" },
+            { body: "#7a6e5a", face: "#ddbb99", eyes: "#4a2a1a", name: "–˚ˆ‡¸", emoji: "??" },
+            { body: "#5a4a8a", face: "#ccaaee", eyes: "#3a2a6a", name: "Ã‡„", emoji: "??" },
+            { body: "#8a8a9a", face: "#aaccff", eyes: "#00aaff", name: " Ë·Ó„", emoji: "??" },
+            { body: "#7a88aa", face: "#cceeff", eyes: "#66ccff", name: "œËÁ‡Í", emoji: "??" }
+        ];
+        
+        // —ÍËÌ˚ ÏÓÌÒÚ‡
+        const monsterSkins = [
+            { body: "#3a2c2a", face: "#aa2222", eyes: "#ff4444", name: "ƒÂÏÓÌ", emoji: "??" },
+            { body: "#4a5a3a", face: "#668844", eyes: "#aaffaa", name: "«ÓÏ·Ë", emoji: "??" },
+            { body: "#6a4a2a", face: "#aa6633", eyes: "#ffaa33", name: "¬Â‚ÓÎ¸Ù", emoji: "??" },
+            { body: "#3a5a6a", face: "#44aacc", eyes: "#88ffcc", name: "œË¯ÂÎÂˆ", emoji: "??" },
+            { body: "#6a3a2a", face: "#cc5533", eyes: "#ff8844", name: "¬ÛÎÍ‡Ì", emoji: "??" }
+        ];
+        
+        // ÷ÂÎË
+        let requiredCoins = 10, requiredKeys = 0, requiredDiamonds = 0;
+        let keysCollected = 0, diamondsCollected = 0;
+        
+        // »„ÓÍ
+        let player = {
+            x: MAP_WIDTH/2, y: MAP_HEIGHT/2,
+            width: 26, height: 30,
+            baseSpeed: 4.8, speed: 4.8,
+            hp: 100, maxHp: 100,
+            hunger: 100, maxHunger: 100,
+            invincibleFrames: 0,
+            coins: 0
+        };
+        
+        let mobileSprintPressed = false;
+        const SPRINT_MULTIPLIER = 1.65;
+        
+        let coins = [], keys = [], diamonds = [], foodItems = [], monsters = [], ghosts = [], decorations = [];
+        let ghostSpawnTimer = 0;
+        const MAX_GHOSTS = 6;
+        let camera = { x: 0, y: 0 };
+        let frame = 0, hungerDamageTimer = 0;
+        
+        let monsterSpeedMultiplier = 1.0, spawnRateMultiplier = 1.0;
+        
+        // ƒ∆Œ…—“» 
+        let joystickActive = false, joystickCenter = { x: 0, y: 0 }, joystickVector = { x: 0, y: 0 };
+        const joystickZone = document.getElementById('joystickZone');
+        const joystickKnob = document.getElementById('joystickKnob');
+        const maxDist = 42;
+        
+        const keysMap = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, s: false, a: false, d: false, Shift: false };
+        
+        // Õ¿—“–Œ… » —ÀŒ∆ÕŒ—“»
+        function applyDifficultySettings() {
+            if (currentDifficulty === "EASY") {
+                requiredCoins = 10; requiredKeys = 0; requiredDiamonds = 0;
+                monsterSpeedMultiplier = 1.0; spawnRateMultiplier = 1.0;
+                document.getElementById("diffDesc").innerHTML = "EASY: 10 coins only | normal speed";
+            } else if (currentDifficulty === "NORMAL") {
+                requiredCoins = 10; requiredKeys = 3; requiredDiamonds = 0;
+                monsterSpeedMultiplier = 1.5; spawnRateMultiplier = 1.5;
+                document.getElementById("diffDesc").innerHTML = "NORMAL: 10 coins + 3 keys | monsters 1.5x";
+            } else {
+                requiredCoins = 10; requiredKeys = 3; requiredDiamonds = 5;
+                monsterSpeedMultiplier = 3.0; spawnRateMultiplier = 3.0;
+                document.getElementById("diffDesc").innerHTML = "HARD: 10 coins + 3 keys + 5 diamonds | monsters 3x";
+            }
+        }
+        
+        function generateWorldItems() {
+            coins = []; keys = []; diamonds = []; foodItems = []; decorations = [];
+            for(let i=0;i<10;i++) {
+                let placed=false, att=0;
+                while(!placed && att<150) {
+                    let rx=150+Math.random()*(MAP_WIDTH-300), ry=100+Math.random()*(MAP_HEIGHT-150);
+                    if(Math.hypot(rx-player.x, ry-player.y)>200 || i<2) {
+                        coins.push({x:rx,y:ry,width:14,height:14,collected:false}); placed=true;
+                    } att++;
+                }
+                if(!placed) coins.push({x:200+i*170,y:300,width:14,height:14,collected:false});
+            }
+            for(let i=0;i<requiredKeys;i++) {
+                let rx=180+Math.random()*(MAP_WIDTH-360), ry=120+Math.random()*(MAP_HEIGHT-200);
+                keys.push({x:rx,y:ry,width:12,height:16,collected:false});
+            }
+            for(let i=0;i<requiredDiamonds;i++) {
+                let rx=150+Math.random()*(MAP_WIDTH-300), ry=100+Math.random()*(MAP_HEIGHT-150);
+                diamonds.push({x:rx,y:ry,width:12,height:12,collected:false});
+            }
+            for(let i=0;i<18;i++) {
+                let rx=100+Math.random()*(MAP_WIDTH-200), ry=80+Math.random()*(MAP_HEIGHT-160);
+                foodItems.push({x:rx,y:ry,width:12,height:12,collected:false,value:20});
+            }
+            for(let i=0;i<260;i++) {
+                let type=Math.floor(Math.random()*4);
+                decorations.push({x:Math.random()*MAP_WIDTH,y:Math.random()*MAP_HEIGHT,type:type,w:type===0?24:type===1?16:14,h:type===0?34:type===1?12:16});
+            }
+        }
+        
+        function initMonsters() {
+            monsters = [];
+            let baseSpd = [1.9,1.7,2.1];
+            let positions = [[320,210],[-280,360],[140,-300]];
+            for(let i=0;i<3;i++) {
+                monsters.push({
+                    x: MAP_WIDTH/2 + positions[i][0], y: MAP_HEIGHT/2 + positions[i][1],
+                    width:32, height:34,
+                    baseSpeed: baseSpd[i], speed: baseSpd[i] * monsterSpeedMultiplier
+                });
+            }
+        }
+        
+        function updatePlayerSpeed() {
+            if (gameStarted && !gameOver && !gameWin) {
+                let sprintActive = (keysMap.Shift || mobileSprintPressed);
+                player.speed = sprintActive ? player.baseSpeed * SPRINT_MULTIPLIER : player.baseSpeed;
+            }
+        }
+        
+        // ƒ∆Œ…—“»  Œ¡–¿¡Œ“ ¿
+        function handleJoystickStart(e) { e.preventDefault(); const rect = joystickZone.getBoundingClientRect(); let cx, cy; if(e.touches){cx=e.touches[0].clientX; cy=e.touches[0].clientY;} else {cx=e.clientX; cy=e.clientY;} joystickActive=true; joystickCenter.x=rect.left+rect.width/2; joystickCenter.y=rect.top+rect.height/2; updateJoystickPos(cx,cy); }
+        function handleJoystickMove(e) { if(!joystickActive) return; e.preventDefault(); let cx,cy; if(e.touches){cx=e.touches[0].clientX; cy=e.touches[0].clientY;} else {cx=e.clientX; cy=e.clientY;} updateJoystickPos(cx,cy); }
+        function updateJoystickPos(cx,cy) { let dx=cx-joystickCenter.x, dy=cy-joystickCenter.y, dist=Math.hypot(dx,dy); if(dist>maxDist){dx=dx/dist*maxDist; dy=dy/dist*maxDist;} joystickVector.x=dx/maxDist; joystickVector.y=dy/maxDist; joystickKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; }
+        function handleJoystickEnd(e) { joystickActive=false; joystickVector={x:0,y:0}; joystickKnob.style.transform=`translate(-50%, -50%)`; e.preventDefault(); }
+        joystickZone.addEventListener('touchstart', handleJoystickStart, {passive:false});
+        joystickZone.addEventListener('touchmove', handleJoystickMove, {passive:false});
+        joystickZone.addEventListener('touchend', handleJoystickEnd);
+        joystickZone.addEventListener('mousedown', handleJoystickStart);
+        window.addEventListener('mousemove', (e) => { if(joystickActive) handleJoystickMove(e); });
+        window.addEventListener('mouseup', handleJoystickEnd);
+        
+        const sprintBtn = document.getElementById('sprintMobileBtn');
+        sprintBtn.addEventListener('touchstart', (e) => { e.preventDefault(); mobileSprintPressed=true; sprintBtn.classList.add('sprint-active'); });
+        sprintBtn.addEventListener('touchend', (e) => { e.preventDefault(); mobileSprintPressed=false; sprintBtn.classList.remove('sprint-active'); });
+        sprintBtn.addEventListener('mousedown', () => { mobileSprintPressed=true; sprintBtn.classList.add('sprint-active'); });
+        sprintBtn.addEventListener('mouseup', () => { mobileSprintPressed=false; sprintBtn.classList.remove('sprint-active'); });
+        
+        window.addEventListener('keydown', (e) => { if(document.activeElement?.tagName==='INPUT') return; if(keysMap.hasOwnProperty(e.key)) keysMap[e.key]=true; if(e.key==='Shift'){keysMap.Shift=true; e.preventDefault();} if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d"].includes(e.key)) e.preventDefault(); });
+        window.addEventListener('keyup', (e) => { if(keysMap.hasOwnProperty(e.key)) keysMap[e.key]=false; if(e.key==='Shift') keysMap.Shift=false; });
+        
+        function getMovementVector() {
+            let mx=0, my=0;
+            if(!joystickActive || (joystickVector.x===0 && joystickVector.y===0)) {
+                if(keysMap.ArrowUp||keysMap.w) my-=1;
+                if(keysMap.ArrowDown||keysMap.s) my+=1;
+                if(keysMap.ArrowLeft||keysMap.a) mx-=1;
+                if(keysMap.ArrowRight||keysMap.d) mx+=1;
+                if(mx!==0||my!==0){let l=Math.hypot(mx,my); mx/=l; my/=l;}
+            } else { mx=joystickVector.x; my=joystickVector.y; }
+            return {x:mx, y:my};
+        }
+        
+        function handleInput() { if(!gameStarted||gameOver||gameWin||showScreamerFlag) return; updatePlayerSpeed(); let vec=getMovementVector(); let nx=player.x+vec.x*player.speed, ny=player.y+vec.y*player.speed; player.x=Math.min(Math.max(nx,20), MAP_WIDTH-player.width-20); player.y=Math.min(Math.max(ny,20), MAP_HEIGHT-player.height-20); }
+        
+        // ÀŒ√» ¿ »√–€
+        function spawnGhost() { if(ghosts.length>=MAX_GHOSTS) return; let side=Math.floor(Math.random()*4), gx,gy,m=130; if(side===0){gx=camera.x+Math.random()*CAM_W; gy=camera.y-m;} else if(side===1){gx=camera.x+Math.random()*CAM_W; gy=camera.y+CAM_H+m;} else if(side===2){gx=camera.x-m; gy=camera.y+Math.random()*CAM_H;} else {gx=camera.x+CAM_W+m; gy=camera.y+Math.random()*CAM_H;} gx=Math.min(Math.max(gx,20),MAP_WIDTH-30); gy=Math.min(Math.max(gy,20),MAP_HEIGHT-30); ghosts.push({x:gx,y:gy,width:24,height:28,speed:(1.1+Math.random()*1.3)*(spawnRateMultiplier>1?1.2:1)}); }
+        function updateGhosts() { for(let i=0;i<ghosts.length;i++){ let g=ghosts[i]; let dx=player.x-g.x, dy=player.y-g.y, d=Math.hypot(dx,dy); if(d>0.5){ g.x+=(dx/d)*g.speed; g.y+=(dy/d)*g.speed; } g.x=Math.min(Math.max(g.x,5),MAP_WIDTH-g.width); g.y=Math.min(Math.max(g.y,5),MAP_HEIGHT-g.height); if(gameStarted&&!gameOver&&!gameWin&&player.invincibleFrames<=0&&player.x<g.x+g.width&&player.x+player.width>g.x&&player.y<g.y+g.height&&player.y+player.height>g.y){ player.hp-=12; if(player.hp<0)player.hp=0; player.invincibleFrames=25; if(player.hp<=0){gameOver=true; showScreamerNow();} let a=Math.atan2(player.y-g.y, player.x-g.x); player.x+=Math.cos(a)*28; player.y+=Math.sin(a)*28; player.x=Math.min(Math.max(player.x,10),MAP_WIDTH-player.width); player.y=Math.min(Math.max(player.y,10),MAP_HEIGHT-player.height); break; } } ghosts=ghosts.filter(g=>Math.abs(g.x-player.x)<1400&&Math.abs(g.y-player.y)<1100); }
+        function updateMonsters() { if(!gameStarted||gameOver||gameWin) return; for(let m of monsters){ let extra=player.coins*0.12, cur=m.speed+extra, dx=player.x-m.x, dy=player.y-m.y, d=Math.hypot(dx,dy); if(d>0.5){ m.x+=(dx/d)*cur; m.y+=(dy/d)*cur; } m.x=Math.min(Math.max(m.x,5),MAP_WIDTH-m.width); m.y=Math.min(Math.max(m.y,5),MAP_HEIGHT-m.height); if(player.invincibleFrames<=0&&player.x<m.x+m.width&&player.x+player.width>m.x&&player.y<m.y+m.height&&player.y+player.height>m.y){ player.hp-=15; if(player.hp<0)player.hp=0; player.invincibleFrames=30; if(player.hp<=0){gameOver=true; showScreamerNow();} let a=Math.atan2(player.y-m.y, player.x-m.x); player.x+=Math.cos(a)*32; player.y+=Math.sin(a)*32; player.x=Math.min(Math.max(player.x,10),MAP_WIDTH-player.width); player.y=Math.min(Math.max(player.y,10),MAP_HEIGHT-player.height); break; } } if(player.invincibleFrames>0) player.invincibleFrames--; }
+        function updateHunger() { if(!gameStarted||gameOver||gameWin) return; if(hungerDamageTimer<=0){ player.hunger-=2; if(player.hunger<0)player.hunger=0; hungerDamageTimer=45; } else hungerDamageTimer--; if(player.hunger<=0&&(hungerDamageTimer%20===0)){ player.hp-=3; if(player.hp<=0){gameOver=true; showScreamerNow();} } player.hunger=Math.min(player.maxHunger,Math.max(0,player.hunger)); player.hp=Math.min(player.maxHp,Math.max(0,player.hp)); }
+        function collectItems() { if(!gameStarted||gameOver||gameWin) return; for(let c of coins) if(!c.collected&&player.x<c.x+c.width&&player.x+player.width>c.x&&player.y<c.y+c.height&&player.y+player.height>c.y){c.collected=true; player.coins++;} for(let k of keys) if(!k.collected&&player.x<k.x+k.width&&player.x+player.width>k.x&&player.y<k.y+k.height&&player.y+player.height>k.y){k.collected=true; keysCollected++;} for(let d of diamonds) if(!d.collected&&player.x<d.x+d.width&&player.x+player.width>d.x&&player.y<d.y+d.height&&player.y+player.height>d.y){d.collected=true; diamondsCollected++;} for(let f of foodItems) if(!f.collected&&player.x<f.x+f.width&&player.x+player.width>f.x&&player.y<f.y+f.height&&player.y+player.height>f.y){f.collected=true; player.hunger=Math.min(player.maxHunger, player.hunger+f.value); player.hp=Math.min(player.maxHp, player.hp+5);} if(player.coins>=requiredCoins&&keysCollected>=requiredKeys&&diamondsCollected>=requiredDiamonds) gameWin=true; }
+        function updateGhostSpawning() { if(!gameStarted||gameOver||gameWin) return; let delay=100/spawnRateMultiplier; if(ghostSpawnTimer<=0){ if(ghosts.length<MAX_GHOSTS&&Math.random()<0.45) spawnGhost(); ghostSpawnTimer=Math.max(45,delay+Math.random()*60); } else ghostSpawnTimer--; }
+        function updateCamera() { camera.x=player.x+player.width/2-CAM_W/2; camera.y=player.y+player.height/2-CAM_H/2; camera.x=Math.min(Math.max(camera.x,0),MAP_WIDTH-CAM_W); camera.y=Math.min(Math.max(camera.y,0),MAP_HEIGHT-CAM_H); }
+        
+        // Œ“–»—Œ¬ ¿ — »—œŒÀ‹«Œ¬¿Õ»≈Ã — »ÕŒ¬
+        function drawPlayer() {
+            if(player.invincibleFrames>0 && (Math.floor(Date.now()/60)%3===0)) return;
+            let px=player.x-camera.x, py=player.y-camera.y;
+            let skin = playerSkins[selectedPlayerSkin];
+            ctx.fillStyle = skin.body;
+            ctx.fillRect(px+5, py+12, 16, 18);
+            ctx.fillStyle = skin.face;
+            ctx.beginPath();
+            ctx.ellipse(px+13, py+6, 10, 10, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = skin.eyes;
+            ctx.fillRect(px+8, py+3, 3, 4);
+            ctx.fillRect(px+17, py+3, 3, 4);
+            ctx.font = "bold 10px monospace";
+            ctx.fillStyle = "#ffffcc";
+            ctx.fillText(playerNickname, px+5, py-3);
+        }
+        
+        function drawMonsters() {
+            for(let m of monsters){
+                let sx=m.x-camera.x, sy=m.y-camera.y;
+                let skin = monsterSkins[selectedMonsterSkin];
+                ctx.fillStyle = skin.body;
+                ctx.fillRect(sx+6, sy+12, 20, 22);
+                ctx.fillStyle = skin.face;
+                ctx.beginPath();
+                ctx.ellipse(sx+16, sy+6, 12, 13, 0, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = skin.eyes;
+                ctx.fillRect(sx+9, sy+3, 4, 4);
+                ctx.fillRect(sx+19, sy+3, 4, 4);
+                ctx.fillStyle = "#8b5a3a";
+                ctx.fillRect(sx+2, sy+18, 5, 20);
+                ctx.fillRect(sx+24, sy+18, 5, 20);
+                ctx.fillStyle = "#dd4444";
+                ctx.fillRect(sx+14, sy+27, 4, 10);
+                ctx.font = "bold 8px monospace";
+                ctx.fillStyle = "#ff8866";
+                ctx.fillText(monsterName.substring(0,12), sx+5, sy-3);
+            }
+        }
+        
+        function drawBackground() { ctx.fillStyle="#1e2a1f"; ctx.fillRect(0,0,CAM_W,CAM_H); }
+        function drawDecorations() { for(let d of decorations) { let sx=d.x-camera.x, sy=d.y-camera.y; if(sx+d.w>0 && sx<CAM_W && sy+d.h>0 && sy<CAM_H) { ctx.fillStyle="#3a5a3a"; ctx.fillRect(sx,sy,d.w,d.h); } } }
+        function drawCoins() { for(let c of coins) if(!c.collected){ let sx=c.x-camera.x, sy=c.y-camera.y; if(sx+14>0 && sx<CAM_W) { ctx.fillStyle="#ffcc44"; ctx.beginPath(); ctx.ellipse(sx+7,sy+7,7,7,0,0,Math.PI*2); ctx.fill(); } } }
+        function drawKeys() { for(let k of keys) if(!k.collected){ let sx=k.x-camera.x, sy=k.y-camera.y; ctx.fillStyle="#aaccff"; ctx.fillRect(sx,sy,10,14); ctx.fillStyle="#ffffaa"; ctx.fillRect(sx+2,sy+3,6,4); } }
+        function drawDiamonds() { for(let d of diamonds) if(!d.collected){ let sx=d.x-camera.x, sy=d.y-camera.y; ctx.fillStyle="#88ddff"; ctx.beginPath(); ctx.moveTo(sx+6,sy); ctx.lineTo(sx+12,sy+6); ctx.lineTo(sx+6,sy+12); ctx.lineTo(sx,sy+6); ctx.fill(); } }
+        function drawFood() { for(let f of foodItems) if(!f.collected){ let sx=f.x-camera.x, sy=f.y-camera.y; ctx.fillStyle="#ff8866"; ctx.beginPath(); ctx.ellipse(sx+6,sy+6,6,6,0,0,Math.PI*2); ctx.fill(); } }
+        function drawGhosts() { for(let g of ghosts){ let sx=g.x-camera.x, sy=g.y-camera.y; ctx.fillStyle="rgba(180,200,255,0.7)"; ctx.beginPath(); ctx.ellipse(sx+12,sy+10,12,14,0,0,Math.PI*2); ctx.fill(); } }
+        
+        function drawUI() {
+            ctx.fillStyle="#331111"; ctx.fillRect(CAM_W-220,15,200,18); let hpPercent=player.hp/player.maxHp; ctx.fillStyle="#ff3355"; ctx.fillRect(CAM_W-220,15,200*hpPercent,18); ctx.fillStyle="white"; ctx.fillText("?? "+Math.floor(player.hp), CAM_W-215,28);
+            ctx.fillStyle="#332211"; ctx.fillRect(CAM_W-220,40,200,18); let hungPercent=player.hunger/player.maxHunger; ctx.fillStyle="#ffaa44"; ctx.fillRect(CAM_W-220,40,200*hungPercent,18); ctx.fillText("?? "+Math.floor(player.hunger), CAM_W-215,55);
+            ctx.font="bold 14px monospace"; ctx.fillStyle="#ffcc44"; ctx.fillText("?? "+player.coins+"/"+requiredCoins, CAM_W-100,82);
+            if(requiredKeys>0) { ctx.fillStyle="#aaaaff"; ctx.fillText("?? "+keysCollected+"/"+requiredKeys, CAM_W-100,108); }
+            if(requiredDiamonds>0) { ctx.fillStyle="#88ddff"; ctx.fillText("?? "+diamondsCollected+"/"+requiredDiamonds, CAM_W-100,134); }
+            if(mobileSprintPressed || keysMap.Shift) { ctx.fillStyle="#ffaa77"; ctx.font="bold 11px monospace"; ctx.fillText("? SPRINT", CAM_W-80, 165); }
+            if(gameWin && gameStarted) { ctx.font="bold 26px monospace"; ctx.fillStyle="#aaff80"; ctx.fillText("? VICTORY! ?", CAM_W/2-110, CAM_H/2-40); }
+        }
+        
+        function updateGame() { if(!gameStarted || gameOver || gameWin || showScreamerFlag) return; handleInput(); updateMonsters(); updateGhosts(); updateGhostSpawning(); collectItems(); updateHunger(); updateCamera(); frame++; }
+        function draw() { drawBackground(); drawDecorations(); drawCoins(); drawKeys(); drawDiamonds(); drawFood(); drawGhosts(); drawPlayer(); drawMonsters(); drawUI(); }
+        function gameLoop() { updateGame(); draw(); requestAnimationFrame(gameLoop); }
+        
+        // Ã≈Õﬁ
+        function showScreamerNow() { if(showScreamerFlag) return; showScreamerFlag=true; gameStarted=false; document.getElementById('screamerText').innerHTML = monsterName.toUpperCase() + " CAUGHT YOU..."; document.getElementById('screamer').style.display='flex'; }
+        function hideScreamerAndBackToMenu() { document.getElementById('screamer').style.display='none'; showScreamerFlag=false; showStartMenu(); }
+        function showStartMenu() { gameStarted=false; gameOver=false; gameWin=false; document.getElementById('startMenu').style.display='flex'; }
+        
+        function startGame(nickname, mName, difficulty) {
+            if(!nickname.trim()) { document.getElementById('errorMsg').innerText="Enter nickname!"; return false; }
+            if(!/^[a-zA-Z0-9_]+$/.test(nickname)) { document.getElementById('errorMsg').innerText="Only letters/numbers/_"; return false; }
+            playerNickname=nickname.substring(0,16); monsterName=mName||"MONSTER"; currentDifficulty=difficulty;
+            applyDifficultySettings();
+            document.getElementById('startMenu').style.display='none';
+            gameOver=false; gameWin=false; gameStarted=true; showScreamerFlag=false;
+            player = { x:MAP_WIDTH/2, y:MAP_HEIGHT/2, width:26, height:30, baseSpeed:4.8, speed:4.8, hp:100, maxHp:100, hunger:100, maxHunger:100, invincibleFrames:0, coins:0 };
+            keysCollected=0; diamondsCollected=0; ghosts=[]; ghostSpawnTimer=0; hungerDamageTimer=0; mobileSprintPressed=false; keysMap.Shift=false;
+            generateWorldItems(); initMonsters();
+            return true;
+        }
+        
+        // ¬€¡Œ– — »ÕŒ¬
+        let selectedDifficulty = "NORMAL";
+        function setActiveDiff(diff) { document.querySelectorAll('.diff-btn').forEach(btn=>btn.classList.remove('active')); if(diff==="EASY") document.getElementById('diffEasy').classList.add('active'); if(diff==="NORMAL") document.getElementById('diffNormal').classList.add('active'); if(diff==="HARD") document.getElementById('diffHard').classList.add('active'); selectedDifficulty=diff; applyDifficultySettings(); }
+        
+        function initSkinButtons() {
+            document.querySelectorAll('[data-skin]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-skin]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedPlayerSkin = parseInt(btn.dataset.skin);
+                    document.getElementById('playerPreview').innerHTML = playerSkins[selectedPlayerSkin].emoji;
+                });
+            });
+            document.querySelectorAll('[data-monskin]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-monskin]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedMonsterSkin = parseInt(btn.dataset.monskin);
+                    document.getElementById('monsterPreview').innerHTML = monsterSkins[selectedMonsterSkin].emoji;
+                });
+            });
+        }
+        
+        document.getElementById('diffEasy').onclick=()=>setActiveDiff("EASY");
+        document.getElementById('diffNormal').onclick=()=>setActiveDiff("NORMAL");
+        document.getElementById('diffHard').onclick=()=>setActiveDiff("HARD");
+        document.getElementById('startGameBtn').onclick=()=>startGame(document.getElementById('nicknameInput').value, document.getElementById('monsterNameInput').value, selectedDifficulty);
+        document.getElementById('closeScreamerBtn').onclick=()=>hideScreamerAndBackToMenu();
+        
+        initSkinButtons();
+        document.getElementById('startMenu').style.display='flex';
+        applyDifficultySettings();
+        gameLoop();
+    })();
+</script>
+</body>
+</html>
